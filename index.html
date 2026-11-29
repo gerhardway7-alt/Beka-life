@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bike Life Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+font-family:Arial,sans-serif;
+background:#101827;color:white;
+min-height:100vh;padding:20px
+}
+header{
+display:flex;justify-content:space-between;
+align-items:center;margin-bottom:30px
+}
+.logo{font-size:22px;font-weight:bold;color:#38bdf8}
+.card{
+background:#1e293b;padding:20px;
+border-radius:15px;margin-bottom:18px;
+border:1px solid #334155
+}
+h2{font-size:19px;margin-bottom:15px}
+input,textarea{
+width:100%;padding:13px;margin:8px 0;
+background:#0f172a;border:1px solid #475569;
+border-radius:9px;color:white
+}
+textarea{min-height:110px;resize:vertical}
+button{
+padding:12px 17px;border:0;border-radius:9px;
+background:#0284c7;color:white;
+font-weight:bold;cursor:pointer;margin-top:8px
+}
+button:hover{background:#0369a1}
+.stats{
+display:grid;grid-template-columns:repeat(2,1fr);
+gap:12px;margin-bottom:20px
+}
+.stat{background:#1e293b;padding:18px;border-radius:12px}
+.stat strong{font-size:25px;color:#38bdf8}
+.small{color:#94a3b8;font-size:12px}
+#status{margin-top:12px;color:#4ade80}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🚴 BIKE LIFE</div>
+<div>ADMIN CONTROL</div>
+</header>
+
+<h1>Dashboard</h1>
+<p class="small">Manage Bike Life Madagascar</p>
+
+<div class="stats">
+<div class="stat">
+<strong id="count">0</strong>
+<p class="small">Publications</p>
+</div>
+<div class="stat">
+<strong>ADMIN</strong>
+<p class="small">Account</p>
+</div>
+</div>
+
+<div class="card">
+<h2>⚙️ GitHub Configuration</h2>
+<input id="owner" placeholder="GitHub username">
+<input id="repo" placeholder="Repository name">
+<input id="token" type="password"
+placeholder="GitHub token">
+<button onclick="saveConfig()">Save configuration</button>
+<p class="small">Aza zaraina amin'olona ny token.</p>
+</div>
+
+<div class="card">
+<h2>📝 Create publication</h2>
+<input id="title" placeholder="Titre">
+<textarea id="content" placeholder="Contenu"></textarea>
+<button onclick="publish()">Publish</button>
+<p id="status"></p>
+</div>
+
+<div class="card">
+<h2>📚 Publications</h2>
+<div id="posts">Tsy mbola misy publication.</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let posts=[];
+
+function saveConfig(){
+const config={
+owner:$('owner').value.trim(),
+repo:$('repo').value.trim(),
+token:$('token').value.trim()
+};
+if(!config.owner || !config.repo || !config.token){
+alert("Fenoy daholo ny configuration");
+return;
+}
+localStorage.setItem("bikeConfig",JSON.stringify(config));
+alert("Configuration voatahiry amin'ity navigateur ity.");
+}
+
+function getConfig(){
+return JSON.parse(localStorage.getItem("bikeConfig")||"null");
+}
+
+async function publish(){
+const c=getConfig();
+if(!c){alert("Ampidiro aloha ny configuration");return;}
+
+const title=$('title').value.trim();
+const content=$('content').value.trim();
+
+if(!title || !content){
+alert("Fenoy ny titre sy contenu");
+return;
+}
+
+$('status').textContent="Mampiditra publication...";
+
+const file="content/posts/"+Date.now()+".json";
+const data={
+title,
+content,
+date:new Date().toISOString()
+};
+
+const encoded=btoa(unescape(encodeURIComponent(
+JSON.stringify(data,null,2)
+)));
+
+try{
+const response=await fetch(
+`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${file}`,
+{
+method:"PUT",
+headers:{
+"Authorization":"Bearer "+c.token,
+"Accept":"application/vnd.github+json",
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:"Add publication: "+title,
+content:encoded
+})
+});
+
+if(!response.ok) throw new Error("GitHub error: "+response.status);
+
+$('status').textContent="Publication voatahiry ao GitHub!";
+$('title').value="";
+$('content').value="";
+$('count').textContent=Number($('count').textContent)+1;
+
+}catch(e){
+$('status').textContent="Nisy olana: "+e.message;
+}
+}
+</script>
+</body>
+</html>
