@@ -1,6 +1,6 @@
 
 async function loadPosts() {
-  const owner = "GITHUB_USERNAME";
+  const owner = "gerhardway7-alt";
   const repo = "bike-life-madagascar";
 
   const container = document.getElementById("posts");
